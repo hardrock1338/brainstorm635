@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Брейнрайтинг 6-3-5</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+
+        .screen { display: none; min-height: 100vh; padding: 20px; }
+        .screen.active { display: flex; flex-direction: column; align-items: center; }
+
+        /* ===== ENTRY ===== */
+        .entry-container {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 480px;
+            width: 100%;
+            margin-top: 8vh;
+        }
+        .entry-container h1 {
+            text-align: center; font-size: 1.8em; margin-bottom: 8px;
+            background: linear-gradient(90deg, #00d2ff, #7b2ff7);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .subtitle { text-align: center; color: #888; margin-bottom: 28px; font-size: 0.95em; }
+
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 5px; font-size: 0.88em; color: #aaa; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 11px 14px;
+            border: 1px solid rgba(255,255,255,0.15); border-radius: 10px;
+            background: rgba(255,255,255,0.07); color: #fff; font-size: 0.95em;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none; border-color: #7b2ff7;
+        }
+
+        .btn {
+            padding: 12px 24px; border: none; border-radius: 10px;
+            font-size: 0.95em; font-weight: 600; cursor: pointer;
+            transition: all 0.3s; width: 100%;
+        }
+        .btn-primary { background: linear-gradient(135deg, #7b2ff7, #00d2ff); color: #fff; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(123,47,247,0.3); }
+        .btn-secondary { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+        .btn-secondary:hover { background: rgba(255,255,255,0.15); }
+        .btn-success { background: linear-gradient(135deg, #00b894, #00cec9); color: #fff; }
+        .btn-success:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,184,148,0.3); }
+
+        .divider { text-align: center; margin: 18px 0; color: #666; position: relative; }
+        .divider::before, .divider::after {
+            content: ''; position: absolute; top: 50%; width: 40%; height: 1px;
+            background: rgba(255,255,255,0.1);
+        }
+        .divider::before { left: 0; } .divider::after { right: 0; }
+
+        .mode-toggle { display: flex; gap: 8px; margin-bottom: 20px; }
+        .mode-toggle button {
+            flex: 1; padding: 10px; border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px; background: rgba(255,255,255,0.05); color: #aaa;
+            cursor: pointer; font-size: 0.85em; transition: all 0.3s;
+        }
+        .mode-toggle button.active {
+            background: rgba(123,47,247,0.2); border-color: #7b2ff7; color: #fff;
+        }
+
+        /* ===== LOBBY ===== */
+        .lobby-container { max-width: 720px; width: 100%; margin-top: 4vh; }
+        .lobby-header { text-align: center; margin-bottom: 25px; }
+        .lobby-header h2 { font-size: 1.6em; margin-bottom: 8px; }
+        .room-code {
+            display: inline-block; background: rgba(123,47,247,0.2);
+            border: 1px solid #7b2ff7; border-radius: 8px;
+            padding: 6px 18px; font-family: monospace; font-size: 1.15em;
+            letter-spacing: 2px; color: #00d2ff;
+        }
+        .lobby-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 25px; }
+        @media (max-width: 600px) { .lobby-grid { grid-template-columns: 1fr; } }
+
+        .lobby-card {
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 15px; padding: 20px;
+        }
+        .lobby-card h3 { font-size: 0.95em; color: #00d2ff; margin-bottom: 12px; }
+
+        .participants-list { list-style: none; }
+        .participants-list li {
+            padding: 8px 12px; background: rgba(255,255,255,0.05);
+            border-radius: 8px; margin-bottom: 5px; display: flex; align-items: center; gap: 8px;
+        }
+        .participants-list li .dot { width: 8px; height: 8px; border-radius: 50%; background: #00b894; flex-shrink: 0; }
+        .participants-list li .you-badge {
+            font-size: 0.7em; background: rgba(123,47,247,0.3); padding: 2px 6px;
+            border-radius: 4px; color: #ccc;
+        }
+
+        .waiting-indicator { text-align: center; padding: 15px; color: #888; }
+        .pulse { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        /* ===== ROUND ===== */
+        .round-container { max-width: 1100px; width: 100%; margin-top: 1vh; }
+
+        .timers-bar { display: flex; justify-content: center; gap: 30px; margin-bottom: 20px; flex-wrap: wrap; }
+        .timer-box {
+            text-align: center; background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 15px;
+            padding: 12px 28px; min-width: 170px;
+        }
+        .timer-label { font-size: 0.75em; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+        .timer-value { font-size: 2.4em; font-weight: 700; font-family: 'Courier New', monospace; }
+        .timer-value.normal { color: #00d2ff; }
+        .timer-value.warning { color: #fdcb6e; }
+        .timer-value.danger { color: #e17055; animation: pulse 0.5s infinite; }
+
+        .round-info { text-align: center; margin-bottom: 15px; }
+        .round-badge {
+            display: inline-block; background: linear-gradient(135deg, #7b2ff7, #00d2ff);
+            border-radius: 20px; padding: 5px 18px; font-weight: 600; font-size: 0.9em; margin-bottom: 6px;
+        }
+        .question-text { font-size: 1em; color: #bbb; font-style: italic; }
+
+        .shift-indicator { text-align: center; margin: 8px 0; font-size: 0.82em; color: #888; }
+        .shift-indicator span { color: #fdcb6e; font-weight: 600; }
+
+        .ideas-table { width: 100%; border-collapse: separate; border-spacing: 3px; margin-bottom: 18px; }
+        .ideas-table th {
+            background: rgba(123,47,247,0.2); border: 1px solid rgba(123,47,247,0.3);
+            border-radius: 8px; padding: 9px; font-size: 0.8em; color: #00d2ff;
+        }
+        .ideas-table td {
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 8px; padding: 8px; vertical-align: top; min-width: 100px;
+        }
+        .ideas-table td.active-cell {
+            background: rgba(0,210,255,0.08); border-color: rgba(0,210,255,0.3);
+        }
+        .ideas-table td input {
+            width: 100%; padding: 6px 8px; border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 6px; background: rgba(255,255,255,0.05); color: #fff; font-size: 0.85em;
+        }
+        .ideas-table td input:focus { outline: none; border-color: #7b2ff7; }
+        .participant-name { font-weight: 600; font-size: 0.82em; color: #aaa; white-space: nowrap; }
+        .participant-name.is-you { color: #00d2ff; }
+        .idea-text { font-size: 0.85em; color: #ddd; padding: 3px 0; }
+        .idea-round-label { font-size: 0.65em; color: #666; text-transform: uppercase; margin-bottom: 2px; }
+
+        .input-area { display: flex; gap: 10px; max-width: 550px; margin: 0 auto; }
+        .input-area input {
+            flex: 1; padding: 11px 14px; border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 10px; background: rgba(255,255,255,0.07); color: #fff; font-size: 0.95em;
+        }
+        .input-area input:focus { outline: none; border-color: #7b2ff7; }
+        .input-area button {
+            padding: 11px 22px; border: none; border-radius: 10px;
+            background: linear-gradient(135deg, #7b2ff7, #00d2ff); color: #fff;
+            font-weight: 600; cursor: pointer; white-space: nowrap;
+        }
+        .input-area button:hover { transform: translateY(-1px); }
+
+        .ideas-counter {
+            text-align: center; margin: 8px 0; font-size: 0.82em; color: #888;
+        }
+        .ideas-counter span { color: #00d2ff; font-weight: 600; }
+
+        /* ===== SUMMARY ===== */
+        .summary-container { max-width: 900px; width: 100%; margin-top: 4vh; }
+        .summary-header { text-align: center; margin-bottom: 25px; }
+        .summary-header h2 {
+            font-size: 1.8em; margin-bottom: 8px;
+            background: linear-gradient(90deg, #00b894, #00cec9);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .summary-table { width: 100%; border-collapse: separate; border-spacing: 3px; margin-bottom: 25px; }
+        .summary-table th {
+            background: rgba(0,184,148,0.2); border: 1px solid rgba(0,184,148,0.3);
+            border-radius: 6px; padding: 9px; font-size: 0.78em; color: #00cec9;
+        }
+        .summary-table td {
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 6px; padding: 8px; font-size: 0.83em; vertical-align: top;
+        }
+        .summary-table .idea-item {
+            padding: 4px 8px; background: rgba(255,255,255,0.03);
+            border-radius: 4px; margin-bottom: 3px; color: #ddd;
+        }
+
+        .summary-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 25px; }
+        .stat-card {
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px; padding: 18px; text-align: center;
+        }
+        .stat-value { font-size: 1.8em; font-weight: 700; color: #00d2ff; }
+        .stat-label { font-size: 0.78em; color: #888; margin-top: 4px; }
+
+        /* ===== NOTIFICATION ===== */
+        .notification {
+            position: fixed; top: 20px; right: 20px;
+            background: rgba(0,184,148,0.9); color: #fff;
+            padding: 12px 20px; border-radius: 10px; font-size: 0.88em;
+            transform: translateX(120%); transition: transform 0.3s; z-index: 1000;
+        }
+        .notification.show { transform: translateX(0); }
+        .notification.error { background: rgba(225,112,85,0.9); }
+
+        .round-transition {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85); display: flex; align-items: center;
+            justify-content: center; z-index: 999; opacity: 0;
+            pointer-events: none; transition: opacity 0.4s;
+        }
+        .round-transition.show { opacity: 1; pointer-events: auto; }
+        .round-transition-content {
+            text-align: center; padding: 40px;
+            background: rgba(255,255,255,0.05); border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .round-transition-content h2 {
+            font-size: 2em; margin-bottom: 10px;
+            background: linear-gradient(90deg, #7b2ff7, #00d2ff);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .round-transition-content p { color: #aaa; font-size: 1.1em; }
+    </style>
+</head>
+<body>
+
+    <div class="notification" id="notification"></div>
+    <div class="round-transition" id="round-transition">
+        <div class="round-transition-content">
+            <h2 id="transition-title">🔄 Смена раунда!</h2>
+            <p id="transition-text">Таблицы сдвигаются...</p>
+        </div>
+    </div>
+
+    <!-- SCREEN 1: ENTRY -->
+    <div class="screen active" id="screen-entry">
+        <div class="entry-container">
+            <h1>🧠 Брейнрайтинг 6-3-5</h1>
+            <p class="subtitle">Генерация идей методом ротации таблиц</p>
+
+            <div class="form-group">
+                <label>Ваше имя</label>
+                <input type="text" id="input-name" placeholder="Введите имя..." maxlength="30">
+            </div>
+
+            <div class="mode-toggle">
+                <button id="btn-mode-join" class="active" onclick="setMode('join')">Войти</button>
+                <button id="btn-mode-create" onclick="setMode('create')">Создать</button>
+            </div>
+
+            <div class="form-group">
+                <label>Код комнаты</label>
+                <input type="text" id="input-room" placeholder="Например: team-alpha" maxlength="30">
+            </div>
+
+            <!-- Create-only fields -->
+            <div id="create-fields" style="display:none;">
+                <div class="form-group">
+                    <label>Вопрос для генерации идей</label>
+                    <textarea id="input-question" rows="2" placeholder="Как улучшить наш продукт?"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Длительность раунда (сек)</label>
+                    <input type="number" id="input-duration" value="120" min="30" max="600">
+                </div>
+                <div class="form-group">
+                    <label>Направление сдвига таблиц</label>
+                    <select id="input-shift">
+                        <option value="right">→ Вправо (по часовой стрелке)</option>
+                        <option value="left">← Влево (против часовой стрелки)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id="btn-action" onclick="handleEntry()">Войти в комнату</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 2: LOBBY -->
+    <div class="screen" id="screen-lobby">
+        <div class="lobby-container">
+            <div class="lobby-header">
+                <h2>Лобби</h2>
+                <div class="room-code" id="lobby-room-code">---</div>
+            </div>
+            <div class="lobby-grid">
+                <div class="lobby-card">
+                    <h3>⚙️ Параметры сессии</h3>
+                    <div class="form-group">
+                        <label>Вопрос</label>
+                        <textarea id="lobby-question" rows="2" readonly></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Длительность раунда</label>
+                        <input type="text" id="lobby-duration" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Сдвиг</label>
+                        <input type="text" id="lobby-shift" readonly>
+                    </div>
+                    <button class="btn btn-success" id="btn-start" onclick="startSession()" style="display:none;">
+                        🚀 Начать сессию
+                    </button>
+                </div>
+                <div class="lobby-card">
+                    <h3>👥 Участники (<span id="participant-count">0</span>)</h3>
+                    <ul class="participants-list" id="participants-list"></ul>
+                    <div class="waiting-indicator pulse" id="waiting-msg">
+                        Ожидание участников...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: ROUND -->
+    <div class="screen" id="screen-round">
+        <div class="round-container">
+            <div class="timers-bar">
+                <div class="timer-box">
+                    <div class="timer-label">⏱ Текущий раунд</div>
+                    <div class="timer-value normal" id="timer-round">02:00</div>
+                </div>
+                <div class="timer-box">
+                    <div class="timer-label">⏳ До конца сессии</div>
+                    <div class="timer-value normal" id="timer-session">06:00</div>
+                </div>
+            </div>
+            <div class="round-info">
+                <div class="round-badge" id="round-badge">Раунд 1 / 3</div>
+                <div class="question-text" id="question-display">Вопрос...</div>
+            </div>
+            <div class="shift-indicator">
+                Таблицы сдвигаются: <span id="shift-display">→ вправо</span>
+            </div>
+            <div class="ideas-counter" id="ideas-counter"></div>
+
+            <table class="ideas-table" id="ideas-table">
+                <thead>
+                    <tr>
+                        <th>Лист</th>
+                        <th>Идея 1</th>
+                        <th>Идея 2</th>
+                        <th>Идея 3</th>
+                    </tr>
+                </thead>
+                <tbody id="ideas-tbody"></tbody>
+            </table>
+
+            <div class="input-area">
+                <input type="text" id="input-idea" placeholder="Ваша идея..." maxlength="200">
+                <button onclick="submitIdea()">➕ Добавить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 4: SUMMARY -->
+    <div class="screen" id="screen-summary">
+        <div class="summary-container">
+            <div class="summary-header">
+                <h2>📋 Финальная сводка</h2>
+                <p style="color:#888;" id="summary-question">Вопрос...</p>
+            </div>
+            <div class="summary-stats" id="summary-stats"></div>
+            <table class="summary-table" id="summary-table">
+                <thead>
+                    <tr>
+                        <th>Участник</th>
+                        <th>Раунд 1</th>
+                        <th>Раунд 2</th>
+                        <th>Раунд 3</th>
+                    </tr>
+                </thead>
+                <tbody id="summary-tbody"></tbody>
+            </table>
+            <button class="btn btn-primary" onclick="location.reload()" style="max-width:280px;margin:0 auto;">
+                🔄 Новая сессия
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ===== STATE =====
+        let ws = null;
+        let myName = '';
+        let myRoomId = '';
+        let myIndex = -1;
+        let isCreator = false;
+        let currentMode = 'join';
+        let currentScreen = 'entry';
+        let prevRound = 0;
+        let lastTableState = '';
+
+        // ===== SCREENS =====
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-' + id).classList.add('active');
+            currentScreen = id;
+        }
+
+        function notify(msg, isError = false) {
+            const el = document.getElementById('notification');
+            el.textContent = msg;
+            el.className = 'notification show' + (isError ? ' error' : '');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        function showTransition(title, text) {
+            document.getElementById('transition-title').textContent = title;
+            document.getElementById('transition-text').textContent = text;
+            document.getElementById('round-transition').classList.add('show');
+            setTimeout(() => {
+                document.getElementById('round-transition').classList.remove('show');
+            }, 2000);
+        }
+
+        // ===== ENTRY =====
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('btn-mode-join').classList.toggle('active', mode === 'join');
+            document.getElementById('btn-mode-create').classList.toggle('active', mode === 'create');
+            document.getElementById('create-fields').style.display = mode === 'create' ? 'block' : 'none';
+            document.getElementById('btn-action').textContent = mode === 'create' ? 'Создать комнату' : 'Войти в комнату';
+        }
+
+        async function handleEntry() {
+            if (currentMode === 'create') {
+                await createRoom();
+            } else {
+                await joinRoom();
+            }
+        }
+
+        async function createRoom() {
+            myName = document.getElementById('input-name').value.trim();
+            myRoomId = document.getElementById('input-room').value.trim();
+            const question = document.getElementById('input-question').value.trim();
+            const duration = parseInt(document.getElementById('input-duration').value) || 120;
+            const shift = document.getElementById('input-shift').value;
+
+            if (!myName || !myRoomId) { notify('Заполните имя и код комнаты', true); return; }
+            if (!question) { notify('Введите вопрос для генерации', true); return; }
+
+            try {
+                const res = await fetch('/api/rooms', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        room_id: myRoomId, question, round_duration: duration, shift_direction: shift
+                    })
+                });
+                if (!res.ok) {
+                    const err = await res.json();
+                    notify(err.detail || 'Ошибка', true); return;
+                }
+                isCreator = true;
+                await doJoin();
+            } catch (e) {
+                notify('Ошибка подключения к серверу', true);
+            }
+        }
+
+        async function joinRoom() {
+            myName = document.getElementById('input-name').value.trim();
+            myRoomId = document.getElementById('input-room').value.trim();
+            if (!myName || !myRoomId) { notify('Заполните имя и код комнаты', true); return; }
+
+            isCreator = false;
+            await doJoin();
+        }
+
+        async function doJoin() {
+            try {
+                const res = await fetch(`/api/rooms/${myRoomId}/join`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ room_id: myRoomId, name: myName })
+                });
+                if (!res.ok) {
+                    const err = await res.json();
+                    notify(err.detail || 'Комната не найдена', true); return;
+                }
+                const data = await res.json();
+                myIndex = data.participant_index;
+                connectWebSocket();
+            } catch (e) {
+                notify('Ошибка подключения', true);
+            }
+        }
+
+        // ===== WEBSOCKET =====
+        function connectWebSocket() {
+            const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${proto}//${location.host}/ws/${myRoomId}`);
+
+            ws.onopen = () => console.log('WS connected');
+
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                if (msg.type === 'room_state') handleRoomState(msg.data);
+            };
+
+            ws.onclose = () => console.log('WS disconnected');
+            ws.onerror = () => notify('Ошибка WebSocket', true);
+        }
+
+        // ===== STATE HANDLER =====
+        function handleRoomState(data) {
+            if (data.status === 'lobby') {
+                showScreen('lobby');
+                renderLobby(data);
+            } else if (data.status === 'playing') {
+                if (currentScreen !== 'round') {
+                    showScreen('round');
+                }
+                // Detect round change
+                if (data.current_round > prevRound && prevRound > 0) {
+                    showTransition(
+                        `🔄 Раунд ${data.current_round}!`,
+                        'Таблицы сдвигаются — пишите в новый лист'
+                    );
+                }
+                prevRound = data.current_round;
+                renderRound(data);
+            } else if (data.status === 'finished') {
+                showScreen('summary');
+                renderSummary(data);
+            }
+        }
+
+        // ===== LOBBY =====
+        function renderLobby(data) {
+            document.getElementById('lobby-room-code').textContent = data.room_id;
+            document.getElementById('lobby-question').value = data.question;
+            document.getElementById('lobby-duration').value = data.round_duration + ' сек';
+            document.getElementById('lobby-shift').value = data.shift_direction === 'right' ? '→ Вправо' : '← Влево';
+
+            const list = document.getElementById('participants-list');
+            list.innerHTML = '';
+            data.participants.forEach((p, i) => {
+                const li = document.createElement('li');
+                li.innerHTML = `<span class="dot"></span> ${escapeHtml(p)}` +
+                    (i === myIndex ? ' <span class="you-badge">вы</span>' : '');
+                list.appendChild(li);
+            });
+            document.getElementById('participant-count').textContent = data.participants.length;
+
+            const startBtn = document.getElementById('btn-start');
+            const waitMsg = document.getElementById('waiting-msg');
+            if (isCreator && data.participants.length >= 2) {
+                startBtn.style.display = 'block';
+                waitMsg.style.display = 'none';
+            } else {
+                startBtn.style.display = 'none';
+                waitMsg.style.display = 'block';
+                waitMsg.textContent = data.participants.length < 2
+                    ? 'Ожидание участников (мин. 2)...'
+                    : 'Ожидание старта от создателя...';
+            }
+        }
+
+        async function startSession() {
+            try {
+                const res = await fetch(`/api/rooms/${myRoomId}/start`, { method: 'POST' });
+                if (!res.ok) {
+                    const err = await res.json();
+                    notify(err.detail || 'Ошибка запуска', true);
+                }
+            } catch (e) { notify('Ошибка', true); }
+        }
+
+        // ===== ROUND =====
+        function renderRound(data) {
+            document.getElementById('round-badge').textContent = `Раунд ${data.current_round} / 3`;
+            document.getElementById('question-display').textContent = '«' + data.question + '»';
+            document.getElementById('shift-display').textContent =
+                data.shift_direction === 'right' ? '→ вправо (по часовой)' : '← влево (против часовой)';
+
+            // Timers
+            updateTimer('timer-round', data.time_remaining);
+            const sessionTimeLeft = data.time_remaining * (4 - data.current_round);
+            updateTimer('timer-session', sessionTimeLeft);
+
+            // Ideas counter
+            const myIdeas = (data.tables[myIndex] || []).length;
+            const maxForRound = data.current_round * 3;
+            document.getElementById('ideas-counter').innerHTML =
+                `Ваши идеи: <span>${myIdeas}</span> / макс. <span>${maxForRound}</span> за сессию`;
+
+            // Table
+            renderIdeasTable(data);
+        }
+
+        function updateTimer(elId, seconds) {
+            const el = document.getElementById(elId);
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+            el.className = 'timer-value';
+            if (seconds <= 10) el.classList.add('danger');
+            else if (seconds <= 30) el.classList.add('warning');
+            else el.classList.add('normal');
+        }
+
+        function renderIdeasTable(data) {
+            const tbody = document.getElementById('ideas-tbody');
+            tbody.innerHTML = '';
+
+            data.participants.forEach((participant, pIdx) => {
+                const tr = document.createElement('tr');
+                const ideas = data.tables[pIdx] || [];
+
+                // Name cell
+                const tdName = document.createElement('td');
+                tdName.className = 'participant-name' + (pIdx === myIndex ? ' is-you' : '');
+                tdName.textContent = participant + (pIdx === myIndex ? ' ★' : '');
+                tr.appendChild(tdName);
+
+                // 3 idea columns
+                for (let col = 0; col < 3; col++) {
+                    const td = document.createElement('td');
+
+                    if (ideas[col]) {
+                        // Show existing idea
+                        td.innerHTML = `<div class="idea-text">${escapeHtml(ideas[col])}</div>`;
+                    } else if (pIdx === myIndex) {
+                        // My cell — allow input
+                        td.classList.add('active-cell');
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.placeholder = `Идея ${col + 1}...`;
+                        input.maxLength = 200;
+                        input.addEventListener('keydown', (e) => {
+                            if (e.key === 'Enter' && input.value.trim()) {
+                                submitIdeaValue(input.value.trim());
+                                input.value = '';
+                            }
+                        });
+                        td.appendChild(input);
+                    } else {
+                        td.innerHTML = '<span style="color:#444;">—</span>';
+                    }
+                    tr.appendChild(td);
+                }
+                tbody.appendChild(tr);
+            });
+        }
+
+        function escapeHtml(text) {
+            const d = document.createElement('div');
+            d.textContent = text;
+            return d.innerHTML;
+        }
+
+        async function submitIdea() {
+            const input = document.getElementById('input-idea');
+            const val = input.value.trim();
+            if (!val) return;
+            await submitIdeaValue(val);
+            input.value = '';
+        }
+
+        async function submitIdeaValue(idea) {
+            try {
+                const res = await fetch(
+                    `/api/rooms/${myRoomId}/idea?participant_index=${myIndex}`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ idea })
+                    }
+                );
+                if (!res.ok) {
+                    const err = await res.json();
+                    notify(err.detail || 'Ошибка', true);
+                }
+            } catch (e) {
+                notify('Ошибка сети', true);
+            }
+        }
+
+        // ===== SUMMARY =====
+        function renderSummary(data) {
+            document.getElementById('summary-question').textContent = '«' + data.question + '»';
+
+            const totalIdeas = data.tables.reduce((s, t) => s + t.length, 0);
+            document.getElementById('summary-stats').innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${data.participants.length}</div>
+                    <div class="stat-label">Участников</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${totalIdeas}</div>
+                    <div class="stat-label">Всего идей</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">3</div>
+                    <div class="stat-label">Раундов</div>
+                </div>
+            `;
+
+            const tbody = document.getElementById('summary-tbody');
+            tbody.innerHTML = '';
+
+            data.participants.forEach((participant, pIdx) => {
+                const tr = document.createElement('tr');
+                const tdName = document.createElement('td');
+                tdName.innerHTML = `<strong>${escapeHtml(participant)}</strong>`;
+                tr.appendChild(tdName);
+
+                const ideas = data.tables[pIdx] || [];
+                for (let round = 0; round < 3; round++) {
+                    const td = document.createElement('td');
+                    const roundIdeas = ideas.slice(round * 3, round * 3 + 3);
+                    if (roundIdeas.length > 0) {
+                        td.innerHTML = roundIdeas.map(i =>
+                            `<div class="idea-item">${escapeHtml(i)}</div>`
+                        ).join('');
+                    } else {
+                        td.innerHTML = '<span style="color:#555;">—</span>';
+                    }
+                    tr.appendChild(td);
+                }
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ===== KEYBOARD =====
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && currentScreen === 'entry' && document.activeElement.tagName !== 'TEXTAREA') {
+                handleEntry();
+            }
+        });
+    </script>
+</body>
+</html>
